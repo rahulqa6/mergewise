@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard'
 import EvidencePage from './pages/Evidence'
 import Assistant from './pages/Assistant'
 import Trace from './pages/Trace'
+import Tour from './components/Tour'
 import { Intake, Recommendations, StressLab, Limitations, Methodology, AILog, ExportPage } from './pages/Other'
 
 const NAV: { r: Route; label: string; icon: typeof Home; group: string }[] = [
@@ -68,6 +69,7 @@ export default function App() {
           <select className="lg:hidden" value={route} onChange={e => nav(e.target.value as Route)}>{NAV.map(n => <option key={n.r} value={n.r}>{n.label}</option>)}</select>
         </header>
         <main key={route + caseId} className="mx-auto w-full max-w-7xl flex-1 px-6 py-8"><Page /></main>
+        <Tour />
         <footer className="no-print border-t border-slate-200 px-6 py-4 text-center text-xs text-slate-500">IIM Lucknow • DWO • Section E Group 10 • Faculty: Dr. Nabila Khan · Secondary/public data only · AI proposes, humans decide</footer>
       </div>
     </div>
