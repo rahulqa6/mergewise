@@ -1,8 +1,8 @@
-import { ArrowDown, Copy } from 'lucide-react'
+import { ArrowDown, Copy, Printer } from 'lucide-react'
 import { useApp } from '../store'
 import { BandBadge, Btn, Card, GradeBadge, PageHeader, TagChip, cx, EvId } from '../components/ui'
 import { grade } from '../lib/engine'
-import { FRAMEWORKS, INTERDEPENDENCE, M3_ANCHORS, TAGS } from '../lib/rubric'
+import { FRAMEWORKS, INTERDEPENDENCE, M3_ANCHORS, RUBRIC_VERSION, TAGS } from '../lib/rubric'
 import type { Module } from '../lib/types'
 
 export default function Trace() {
@@ -72,12 +72,12 @@ export default function Trace() {
   return (
     <div>
       <PageHeader eyebrow="Component 6 · Traceability" title="Why this diagnosis?" sub="Every rating identifies the framework, indicator, rule and evidence IDs — and what cannot be inferred from secondary data."
-        right={<Btn variant="outline" onClick={copy}><Copy size={16} />Copy trace</Btn>} />
-      <div className="mb-5 flex flex-wrap gap-1 rounded-lg bg-white p-1 ring-1 ring-slate-200">
+        right={<div className="no-print flex gap-2"><Btn variant="outline" onClick={copy}><Copy size={16} />Copy trace</Btn><Btn variant="outline" onClick={() => window.print()}><Printer size={16} />Print / PDF</Btn></div>} />
+      <div className="no-print mb-5 flex flex-wrap gap-1 rounded-lg bg-white p-1 ring-1 ring-slate-200">
         {FRAMEWORKS.map(x => <button key={x.module} onClick={() => nav('trace', x.module)} className={cx('rounded-md px-3 py-1.5 text-sm', x.module === mod ? 'bg-navy text-white' : 'text-slate-600 hover:bg-slate-100')}>{x.module} · {x.name}</button>)}
       </div>
       <Card className="mb-5 flex flex-wrap items-center justify-between gap-3 border-l-4 border-teal p-5">
-        <div><div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Illustrative diagnostic — {c.name}</div><p className="mt-1 font-serif text-xl text-navy">{finding}</p></div>
+        <div><div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Illustrative diagnostic — {c.name} · {mod} · Rubric {RUBRIC_VERSION}</div><p className="mt-1 font-serif text-xl text-navy">{finding}</p></div>
         <div className="flex gap-2"><BandBadge band={band} label={label} size="lg" /><GradeBadge grade={g.grade} /></div>
       </Card>
       <div>
