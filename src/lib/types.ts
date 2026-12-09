@@ -32,7 +32,10 @@ export interface Evidence {
   weak?: boolean
   excerptVerified: boolean
   reviewStatus: ReviewStatus
-  origin: 'seed' | 'user' | 'ai'
+  origin: 'seed' | 'user' | 'ai' | 'upload' | 'sim'
+  /** Page / paragraph reference inside an uploaded document */
+  page?: string
+  docName?: string
   reviewer?: string
   rationale?: string
   links: EvidenceLink[]
@@ -77,7 +80,11 @@ export interface CaseData {
     shocks: string
   }
   comparator?: boolean
-  m1: { banks: { bank: string; dims: Partial<Record<Dim, number | null>> }[]; hierarchyFlag?: { note: string; evidence: string[] }; note: string }
+  kind?: 'library' | 'assessment'
+  createdAt?: string
+  documents?: DocMeta[]
+  candidates?: Candidate[]
+  m1: { banks: { bank: string; dims: Partial<Record<Dim, number | null>>; dimEvidence?: Partial<Record<Dim, string[]>> }[]; hierarchyFlag?: { note: string; evidence: string[] }; note: string }
   m2: { activities: Activity[]; note: string }
   m3: { cc: number | null; evidence: string[]; rationale: string }
   m4: { cultures: CultureEntry[]; note: string }
@@ -106,4 +113,27 @@ export interface Pack {
   evidence: Evidence[]
   conflicts: [string, string][]
   aiLog: AILogEntry[]
+}
+
+export type DocType = 'Annual report / company disclosure' | 'Regulatory or exchange filing' | 'HR policy / internal document' | 'News / third-party report' | 'Union / employee statement'
+
+export interface DocMeta { id: string; name: string; entity: string; docType: DocType; units: number; unitLabel: 'page' | 'paragraph'; chars: number; uploadedAt: string; candidates: number }
+
+export interface Candidate {
+  id: string
+  docId: string
+  docName: string
+  entity: string
+  page: string
+  text: string
+  module: Module
+  target: string
+  direction: Direction
+  tag: Tag
+  cues: string[]
+  hr: boolean
+  hint?: string
+  score: number
+  status: 'pending' | 'accepted' | 'rejected'
+  evidenceId?: string
 }

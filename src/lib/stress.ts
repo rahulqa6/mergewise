@@ -1,5 +1,9 @@
 import type { Evidence, Pack } from './types'
-import { computeM4, computeM5, cultureEvidenceCheck, diagnose, grade } from './engine'
+import { computeM4, computeM5, cultureEvidenceCheck, diagnose, feasibility, grade, simulate } from './engine'
+import { extractCandidates, textToUnits } from './extract'
+import { acceptIntoPure } from './accept'
+import { NEW_CASE } from '../data/seed'
+import type { CaseData, Evidence as Ev } from './types'
 import { EXPECTED } from '../data/seed'
 import { RUBRIC_VERSION } from './rubric'
 
@@ -75,8 +79,8 @@ export function runAll(pack: Pack): TestResult[] {
   {
     const m = new Map(pack.evidence.map(e => [e.id, e]))
     const ids = pack.cases.flatMap(c => [...c.m3.evidence, ...c.m2.activities.flatMap(a => a.evidence)])
-    const ok = ids.every(i => { const e = m.get(i); return !e || (e.id && e.date && e.tag && e.summary && e.rationale) })
-    out.push({ id: 'AT-02', name: 'Every scored indicator is traceable', scenario: `${ids.length} evidence references on scored findings`, expected: 'Evidence ID, excerpt/summary, date, tag, rationale, reviewer visible', before: '—', after: ok ? 'All references resolve with metadata' : 'Missing metadata found', pass: ok })
+    const ok = ids.every(i => { const e = m.get(i); return !e || (e.id && (e.date || e.page) && e.tag && (e.summary || e.excerpt) && e.rationale) })
+    out.push({ id: 'AT-02', name: 'Every scored indicator is traceable', scenario: `${ids.length} evidence references on scored findings`, expected: 'Evidence ID, excerpt/summary, date or page reference, tag, rationale, reviewer visible', before: '—', after: ok ? 'All references resolve with metadata' : 'Missing metadata found', pass: ok })
   }
   // AT-07
   {
@@ -95,3 +99,75 @@ export function runAll(pack: Pack): TestResult[] {
   }
   return out
 }
+
+
+// ---------------- v3 tests ----------------
+const E = (id: string, links: Ev['links'], tag: Ev['tag'] = 'F', excerpt = 'Synthetic test evidence'): Ev => ({ id, tag, publisher: 'test', date: '', title: id, summary: excerpt, excerpt, entity: 'A', phase: 'n/a', accessible: true, excerptVerified: true, reviewStatus: 'Accepted', origin: 'user', links })
+
+/** Builds a synthetic two-bank assessment with controllable lens outcomes. */
+export function synthetic(opts: { m1Gap: number; m5: 'low' | 'medium' | 'high' | 'na'; cultureHigh?: boolean; cc?: number }): Pack {
+  const p: Pack = { version: RUBRIC_VERSION, sourcePack: 'test', cases: [], evidence: [], conflicts: [], aiLog: [] }
+  const c: CaseData = { ...NEW_CASE('t'), kind: 'assessment', entities: ['A', 'B'], anchor: 'A' }
+  const dims = ['formalization', 'hierarchy', 'centralization', 'complexity', 'specialization'] as const
+  p.evidence.push(E('S1', [{ caseId: 't', module: 'M1', target: 'structure', direction: 'context' }]), E('S2', [{ caseId: 't', module: 'M1', target: 'structure', direction: 'context' }], 'C'))
+  c.m1.banks = [{ bank: 'A', dims: Object.fromEntries(dims.map(d => [d, 3])), dimEvidence: Object.fromEntries(dims.map(d => [d, ['S1']])) }, { bank: 'B', dims: Object.fromEntries(dims.map(d => [d, 3 + opts.m1Gap])), dimEvidence: Object.fromEntries(dims.map(d => [d, ['S2']])) }]
+  p.evidence.push(E('A1', [{ caseId: 't', module: 'M2', target: 'a1', direction: 'context' }]), E('C1', [{ caseId: 't', module: 'M3', target: 'cc', direction: 'context' }]), E('C2', [{ caseId: 't', module: 'M3', target: 'cc', direction: 'context' }], 'C'))
+  c.m2.activities = [{ id: 'a1', name: 'CBS migration', type: 'sequential', stage: 'completed', evidence: ['A1'] }]
+  c.m3 = { cc: opts.cc ?? 3, evidence: ['C1', 'C2'], rationale: '' }
+  if (opts.m5 !== 'na') {
+    const dirs: Record<number, any> = {}
+    for (let n = 1; n <= 10; n++) dirs[n] = 'positive'
+    if (opts.m5 === 'medium') { dirs[9] = 'partial'; dirs[10] = 'negative' }
+    if (opts.m5 === 'high') { dirs[2] = 'negative'; dirs[6] = 'negative'; dirs[9] = 'negative' }
+    Object.entries(dirs).forEach(([n, d]) => p.evidence.push(E('M' + n, [{ caseId: 't', module: 'M5', target: n, direction: d }])))
+  }
+  if (opts.cultureHigh) {
+    const cu = (bank: string, q: any, ids: string[]) => ({ bank, quadrant: q, strength: 5, evidence: ids })
+    ;['K1', 'K2', 'K3', 'K4', 'K5', 'K6'].forEach((id, i) => p.evidence.push(E(id, [{ caseId: 't', module: 'M4', target: 'culture', direction: 'context' }], i % 2 ? 'T' : 'F')))
+    c.m4.cultures = [cu('A', 'Bureaucratic', ['K1', 'K2', 'K3']), cu('B', 'Adaptability', ['K4', 'K5', 'K6'])]
+  }
+  p.cases.push(c)
+  return p
+}
+
+export function runV3(): TestResult[] {
+  const out: TestResult[] = []
+  const seed = (() => { const { seedPack } = require_seed(); return seedPack() })()
+  // V1
+  const v1 = seed.cases.map((c: CaseData) => feasibility(c, seed).verdict)
+  out.push({ id: 'V1', name: 'Library cases stay Insufficient Evidence', scenario: 'Compute the feasibility verdict for the four course cases', expected: 'Insufficient Evidence (M1, M4, M5 NA) — never a false "compatible"', before: '—', after: v1.join(' · '), pass: v1.every((v: string) => v === 'Insufficient Evidence') })
+  // V2
+  const p2 = synthetic({ m1Gap: 1, m5: 'medium' }); const c2 = p2.cases[0]
+  const withEv = diagnose(c2, p2).m1
+  const stripped = JSON.parse(JSON.stringify(p2)); stripped.cases[0].m1.banks.forEach((b: any) => { b.dimEvidence = {} })
+  const noEv = diagnose(stripped.cases[0], stripped).m1
+  out.push({ id: 'V2', name: 'M1 scores need evidence', scenario: 'Same 1–5 scores with and without attached evidence', expected: 'Without evidence → NA; with evidence → distance computed', before: `no evidence: ${noEv.assessable ? noEv.band : 'NA'}`, after: `with evidence: ${withEv.band} · ${withEv.distance?.toFixed(2)}`, pass: !noEv.assessable && withEv.assessable && withEv.distance === 1 })
+  // V3 verdict rules
+  const vHigh = feasibility(synthetic({ m1Gap: 1, m5: 'low', cultureHigh: true }).cases[0], synthetic({ m1Gap: 1, m5: 'low', cultureHigh: true }))
+  const pMed = synthetic({ m1Gap: 1, m5: 'medium' }); const vMed = feasibility(pMed.cases[0], pMed)
+  const pLow = synthetic({ m1Gap: 0, m5: 'low', cc: 3, cultureHigh: false }); const vTwo = feasibility(pLow.cases[0], pLow)
+  out.push({ id: 'V3', name: 'Verdict rules are evidence-dependent', scenario: 'Synthetic deals: High culture clash · Medium lenses · two Low lenses only', expected: 'High Integration Concern · Feasible with Redesign · Insufficient Evidence (clearance needs all 3 lenses)', before: '—', after: `${vHigh.verdict} · ${vMed.verdict} · ${vTwo.verdict}`, pass: vHigh.verdict === 'High Integration Concern' && vMed.verdict === 'Feasible with Redesign' && vTwo.verdict === 'Insufficient Evidence' })
+  // V4 extraction + verification gate
+  const txt = '--- Page 1 ---\nThe Bank has set up an integration management office and 22 functional teams with members from both banks.\n--- Page 2 ---\nThe union called a one-day strike to protest the amalgamation of the two banks.'
+  const cands = extractCandidates(textToUnits(txt).units, { docId: 'd', docName: 't.txt', entity: 'A', docType: 'Regulatory or exchange filing' })
+  const pv = synthetic({ m1Gap: 0, m5: 'na' }); pv.cases[0].candidates = cands
+  const before4 = pv.evidence.length
+  const acc = acceptIntoPure(pv, 't', cands.map(x => x.id))
+  out.push({ id: 'V4', name: 'Upload → verify gate', scenario: 'Extract from a 2-page document; then verify the candidates', expected: 'Candidates carry page refs and stay pending; evidence only after human verification', before: `${cands.length} candidates (${cands.map(x => x.page + ' ' + x.module).join(', ')}); evidence ${before4}`, after: `evidence ${acc.evidence.length}; excerpts verbatim: ${acc.evidence.filter(e => e.origin === 'upload').every(e => txt.includes(e.excerpt!))}`, pass: cands.length >= 2 && cands.every(x => x.status === 'pending' && /^p\. \d/.test(x.page)) && pv.evidence.length === before4 && acc.evidence.length > before4 && cands.some(x => x.module === 'M5' && x.target === '11' && x.direction === 'signal') })
+  // V5 simulator isolation
+  const ps = synthetic({ m1Gap: 1, m5: 'medium', cc: 2 }); const snap = JSON.stringify(ps)
+  const act = feasibility(ps.cases[0], ps).verdict
+  const sim = simulate(ps.cases[0], ps, { coordination: 2, leadership: true, participation: true, changeMgmt: true, fairness: true })
+  out.push({ id: 'V5', name: 'Simulator never touches findings', scenario: 'Apply all redesign levers to a synthetic deal', expected: 'Simulated result differs; actual pack and verdict unchanged', before: `actual ${act}`, after: `simulated ${sim.f.verdict}; pack unchanged: ${JSON.stringify(ps) === snap}`, pass: JSON.stringify(ps) === snap && feasibility(ps.cases[0], ps).verdict === act && sim.d.m3.cc! > ps.cases[0].m3.cc! })
+  // V6 resistance thresholds
+  const pr = synthetic({ m1Gap: 0, m5: 'low' })
+  pr.evidence.push(E('R1', [{ caseId: 't', module: 'M5', target: '11', direction: 'negative' }], 'T', 'Staff held a three-day strike over pay parity.'))
+  const mid = computeM5(pr.cases[0], pr)
+  const pr2 = JSON.parse(JSON.stringify(pr)); pr2.evidence.find((e: any) => e.id === 'R1').excerpt = 'An indefinite strike was declared and branches closed.'
+  const hi = computeM5(pr2.cases[0], pr2)
+  out.push({ id: 'V6', name: 'Resistance thresholds', scenario: 'Multi-day strike vs indefinite strike on indicator #11', expected: 'Multi-day → at least Medium (not automatic High); indefinite → High', before: `three-day: ${mid.band}`, after: `indefinite: ${hi.band}`, pass: mid.band === 'Medium' && hi.band === 'High' })
+  return out
+}
+// late-bound to avoid a circular import at module load
+import * as SeedModule from '../data/seed'
+function require_seed() { return SeedModule }

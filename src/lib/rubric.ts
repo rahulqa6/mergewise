@@ -1,7 +1,7 @@
 // UNIVERSAL CORE — frozen constants. Changing anything here is a MODEL REVISION and must be logged.
 import type { Dim, Interdependence, Quadrant } from './types'
 
-export const RUBRIC_VERSION = 'v2.0-revised'
+export const RUBRIC_VERSION = 'v3.0' // v2.0-revised frameworks + evidence-backed M1, resistance severity rule, feasibility verdict
 export const SOURCE_PACK_VERSION = 'SP-2026-12 (E1–E26, K1–K8)'
 
 export const DIMENSIONS: { key: Dim; label: string; a1: string; a3: string; a5: string; evidence: string }[] = [
@@ -80,3 +80,51 @@ export const FRAMEWORKS = [
   { module: 'M4', name: 'Cultural Distance & Strength', lens: 'Daft four culture types; culture strength; subcultures (Gelfand tight–loose = supplementary inference only)', klass: 'Culture' },
   { module: 'M5', name: 'Change Execution & Resistance', lens: 'Kotter change implementation; resistance to change', klass: 'Change' },
 ] as const
+
+// ---------------- v3 additions: full 1–5 behavioural anchors ----------------
+export const RUBRIC_VERSION_V3 = 'v3.0'
+/** Five-point behavioural anchors for every M1 dimension (2 and 4 are explicit intermediate anchors). */
+export const M1_ANCHORS: Record<Dim, string[]> = {
+  formalization: ['Few written rules; practice varies by branch/manager', 'Core policies written; wide informal latitude', 'Documented policies with material local discretion', 'Most processes covered by SOPs; exceptions need approval', 'Extensive codification; standard procedures and tightly specified compliance for almost all work'],
+  hierarchy: ['Very few layers; broad spans of control', 'Limited layers; escalation rarely needed', 'Several defined grade levels; moderate escalation', 'Many grades/scales; frequent multi-level escalation', 'Many layers, narrow spans, multiple approval tiers for routine decisions'],
+  centralization: ['Decision rights broadly delegated to branches/regions', 'Most operating decisions local; strategic ones central', 'Mixed local and central authority', 'Most material decisions need regional/zonal or head-office approval', 'Nearly all material decisions reserved to senior/central offices'],
+  complexity: ['Single region, narrow product set, few units', 'Limited regions/products; few specialist units', 'Moderate zones, regions, products and specialist units', 'Many zones/circles, product verticals and subsidiaries', 'Extensive geographic, product, functional and subsidiary differentiation'],
+  specialization: ['Generalist roles; officers rotate across all work', 'Mostly generalist with a few specialist desks', 'Mix of generalist and specialist roles', 'Specialist verticals and centralised processing for major functions', 'Extensive specialist verticals, central processing cells and professional roles'],
+}
+export const M4_STRENGTH_ANCHORS = [
+  { s: 1, text: 'Weak: values not visible in practice; subcultures dominate; no shared rituals.' },
+  { s: 2, text: 'Emerging: some stated values; inconsistent across regions/levels.' },
+  { s: 3, text: 'Moderate: shared values visible in some practices; notable subcultures.' },
+  { s: 4, text: 'Strong: values consistently enacted (rituals, socialisation, symbols) across ≥2 source types.' },
+  { s: 5, text: 'Very strong: deeply shared, resilient identity; corroborated by behavioural and independent sources.' },
+]
+export const M5_STATUS_ANCHORS = [
+  { k: 'positive', text: 'Documented positive — mechanism implemented with evidence of reach, use or outcome.' },
+  { k: 'partial', text: 'Partial — announced/planned, or implemented without evidence of reach, closure or outcome.' },
+  { k: 'negative', text: 'Documented negative — failure, breakdown, unfair outcome or attributable disruption evidenced.' },
+  { k: 'signal', text: 'Signal only — event below threshold (e.g. one-day protest); flagged, not scored.' },
+  { k: 'unknown', text: 'Unknown — no usable evidence. Never counted as negative or positive.' },
+]
+
+export type Verdict = 'Organizationally Compatible' | 'Feasible with Redesign' | 'High Integration Concern' | 'Insufficient Evidence'
+export const VERDICTS: Record<Verdict, { tone: 'ok' | 'warn' | 'bad' | 'na'; rule: string; meaning: string }> = {
+  'Organizationally Compatible': { tone: 'ok', meaning: 'Structural, cultural and execution evidence all point to low integration risk and coordination capacity meets demand.', rule: 'All three lenses assessable and Low; M3 gap = 0; no hypothesis-grade (C/D) finding driving the result.' },
+  'Feasible with Redesign': { tone: 'warn', meaning: 'Integration is organizationally feasible only if specific structural, coordination or HR design changes are made.', rule: 'At least two lenses assessable plus M2/M3; highest lens Medium, or an M3 coordination gap ≥ 1, with no High lens.' },
+  'High Integration Concern': { tone: 'bad', meaning: 'Evidence shows a severe structural, cultural or execution misfit that redesign alone may not resolve.', rule: 'Any assessable lens is High (non-compensatory — one verified High is enough).' },
+  'Insufficient Evidence': { tone: 'na', meaning: 'Public/uploaded evidence does not meet the minimum rules; no defensible organizational conclusion. NA is never treated as Low.', rule: 'Fewer than two lenses assessable, or M2/M3 not assessable, and no High lens.' },
+}
+
+/** HR / organizational interventions keyed by the M5 indicator they address. */
+export const HR_INTERVENTIONS: Record<number, { action: string; tradeoff: string }> = {
+  1: { action: 'Communicate a specific integration rationale to each affected employee group, not just the deal announcement', tradeoff: 'Candour about synergies (branch/role overlap) can raise anxiety early' },
+  2: { action: 'Form a guiding coalition with real cross-legacy representation and a written mandate', tradeoff: 'Balanced representation slows decisions' },
+  3: { action: 'Publish an integration roadmap with milestones, dependencies and people impacts', tradeoff: 'Public dates create pressure if migration slips' },
+  4: { action: 'Appoint change champions in every region with named remit and time allocation', tradeoff: 'Pulls experienced staff away from line work' },
+  5: { action: 'Visible, sustained top-management sponsorship with a cadence of barrier-removal decisions', tradeoff: 'Leadership bandwidth is scarce during integration' },
+  6: { action: 'Structured participation: legacy-segmented pulse surveys, consultation with unions/officer associations, co-design forums', tradeoff: 'Raises expectations that must be visibly acted on' },
+  7: { action: 'Customer continuity plan: impact assessment, migration communication, remediation desk', tradeoff: 'Dual-running costs during transition' },
+  8: { action: 'Role-specific training on new systems and processes with reach/uptake tracking', tradeoff: 'Training time reduces short-term capacity' },
+  9: { action: 'Transparent post/grade mapping criteria, seniority protection rules and an appeals process', tradeoff: 'Cost of protection; litigation risk if criteria are opaque' },
+  10: { action: 'Grievance and issue-resolution channel with SLAs, closure reporting and escalation', tradeoff: 'Surfaces more complaints initially' },
+  11: { action: 'Union and staff-association engagement protocol with early-warning triggers for disruption', tradeoff: 'Negotiated concessions may limit harmonisation' },
+}
