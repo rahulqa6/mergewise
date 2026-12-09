@@ -14,12 +14,20 @@ export default function HomePage() {
         <div className="relative max-w-2xl">
           <Pill className="bg-white/10 text-teal-50">Post-Merger Integration Risk Analyzer · Indian banking</Pill>
           <h1 className="mt-4 font-serif text-4xl font-semibold leading-tight md:text-5xl">Diagnose integration risk without hiding what you can't know.</h1>
-          <p className="mt-4 text-[15px] leading-relaxed text-slate-300">For the head of an Integration Management Office. MERGEWISE turns public evidence into traceable findings on structure, interdependence, coordination, culture and change execution. Thin evidence lowers confidence, never risk.</p>
+          <p className="mt-4 text-[15px] leading-relaxed text-slate-300">For the head of an Integration Management Office. Upload documents for any two banks; MERGEWISE extracts organizational and HR evidence, applies five DWO frameworks and returns an explainable organizational feasibility verdict. Thin evidence lowers confidence, never risk. Not a financial or regulatory assessment.</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Btn onClick={() => { setCaseId('canara'); nav('dashboard') }} className="bg-teal hover:bg-teal-600">Open the Canara–Syndicate diagnosis <ArrowRight size={16} /></Btn>
+            <Btn onClick={() => nav('assess', 'new')} className="!bg-teal hover:!bg-teal-600">Assess any two banks <ArrowRight size={16} /></Btn>
+            <Btn variant="outline" onClick={() => { setCaseId('canara'); nav('dashboard') }} className="!bg-transparent !text-white !ring-white/30 hover:!ring-teal">Open Canara–Syndicate case</Btn>
             <Btn variant="outline" onClick={() => nav('method')} className="!bg-transparent !text-white !ring-white/30 hover:!ring-teal">How the engine decides</Btn>
           </div>
         </div>
+      </section>
+
+      <section>
+        <h2 className="mb-4 font-serif text-xl font-semibold text-navy">How an assessment works</h2>
+        <div className="grid gap-3 md:grid-cols-5">{[['1', 'Define', 'Acquirer, target, deal route, context modifiers'], ['2', 'Upload', 'PDF / DOCX / TXT for both banks — parsed in the browser'], ['3', 'Verify', 'Extracted passages with page refs; human accepts or rejects'], ['4', 'Score', 'M1–M5 with 1–5 anchors, evidence and calculations'], ['5', 'Conclude', 'Evidence-dependent verdict, report, redesign simulator']].map(([n, t, d]) => (
+          <Card key={n} className="p-4"><div className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-50 text-sm font-bold text-teal-700">{n}</div><div className="mt-2 font-semibold text-navy">{t}</div><p className="mt-1 text-xs text-slate-600">{d}</p></Card>
+        ))}</div>
       </section>
 
       <section>
@@ -50,11 +58,11 @@ export default function HomePage() {
 
       <section>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-serif text-xl font-semibold text-navy">Cases in this pack</h2>
-          <Btn variant="outline" onClick={() => { newCase(); nav('intake') }}><Plus size={16} /> Start new case</Btn>
+          <h2 className="font-serif text-xl font-semibold text-navy">Case library</h2>
+          <Btn variant="outline" onClick={() => nav('assess', 'new')}><Plus size={16} /> New merger assessment</Btn>
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {pack.cases.map(c => {
+          {pack.cases.filter(c => c.kind !== 'assessment').map(c => {
             const d = diagnose(c, pack); const cov = moduleCoverage(d)
             const avg = (cov.M1 + cov.M2 + cov.M3 + cov.M4 + cov.M5) / 5
             return (

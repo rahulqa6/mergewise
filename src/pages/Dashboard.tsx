@@ -1,8 +1,8 @@
 import { Fragment, useState } from 'react'
 import { AlertTriangle, ChevronRight, Columns3, Flag } from 'lucide-react'
 import { useApp } from '../store'
-import { BandBadge, Bar, Card, GradeBadge, PageHeader, Pill, Btn, cx, EvId } from '../components/ui'
-import { cultureEvidenceCheck, diagnose, grade, moduleCoverage, usable, type Diagnosis } from '../lib/engine'
+import { BandBadge, Bar, Card, GradeBadge, PageHeader, Pill, Btn, cx, EvId, VerdictBadge } from '../components/ui'
+import { cultureEvidenceCheck, diagnose, feasibility, grade, moduleCoverage, usable, type Diagnosis } from '../lib/engine'
 import { FRAMEWORKS, INTERDEPENDENCE, M5_INDICATORS, QUADRANTS } from '../lib/rubric'
 import type { CaseData, Pack, Quadrant } from '../lib/types'
 
@@ -173,6 +173,7 @@ export default function Dashboard() {
         <div className="space-y-6">
           <Card className="grid gap-4 p-5 md:grid-cols-[1.2fr_2fr]">
             <div>
+              <div className="mb-3 flex flex-wrap items-center gap-2"><VerdictBadge v={feasibility(c, pack, d).verdict} /><button onClick={() => nav('report')} className="text-xs font-medium text-teal-700 hover:underline">Why? Open report →</button></div>
               <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">Overall (non-compensatory)</div>
               <div className="mt-2"><BandBadge band={d.overall} label={d.overallLabel} size="lg" /></div>
               {d.missing.length > 0 && <div className="mt-3 flex items-start gap-2 text-xs text-slate-600"><AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-500" /><span>Missing lenses: <b>{d.missing.join(', ')}</b>. NA is never treated as Low, and the missing lenses are always disclosed.</span></div>}
@@ -189,7 +190,7 @@ export default function Dashboard() {
 
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             <ModuleCard mod="M1" band={d.m1.band} label={d.m1.assessable ? `${d.m1.band} · ${d.m1.distance?.toFixed(2)}` : 'NA'} ids={c.m1.hierarchyFlag?.evidence ?? []} reason={d.m1.reason} cov={cov.M1}>
-              <button onClick={e => { e.stopPropagation(); nav('intake') }} className="mb-2 text-[11px] font-medium text-teal-700 hover:underline">Enter five-dimension scores per bank →</button>
+              <button onClick={e => { e.stopPropagation(); nav('score') }} className="mb-2 text-[11px] font-medium text-teal-700 hover:underline">Score dimensions with evidence in the workbench →</button>
               {d.m1.flag && <div className="flex items-start gap-2 rounded-md bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800 ring-1 ring-amber-200"><Flag size={12} className="mt-0.5 shrink-0" />Hierarchy-mapping flag: {c.m1.hierarchyFlag?.note}</div>}
             </ModuleCard>
             <ModuleCard mod="M2" band={d.m2.band} label={d.m2.type ? `${INTERDEPENDENCE[d.m2.type].label} / ${d.m2.band}` : 'NA'} ids={d.m2.evidence} reason={d.m2.reason + ' (provisional)'} cov={cov.M2}>

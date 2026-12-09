@@ -3,8 +3,8 @@ import { CheckCircle2, Download, FlaskConical, Lock, Play, Plus, Printer, Rotate
 import { useApp } from '../store'
 import { BandBadge, Btn, Callout, Card, GradeBadge, PageHeader, Pill, TagChip, cx, EvId } from '../components/ui'
 import { computeM1Values, diagnose, grade, moduleCoverage, triggeredOptions } from '../lib/engine'
-import { runAll, type TestResult } from '../lib/stress'
-import { OPTIONS } from '../data/seed'
+import { runAll, runV3, type TestResult } from '../lib/stress'
+import { OPTIONS, seedPack } from '../data/seed'
 import { DIMENSIONS, FRAMEWORKS, GRADES, INTERDEPENDENCE, M3_ANCHORS, M5_INDICATORS, QUADRANTS, RESISTANCE_THRESHOLDS, RUBRIC_VERSION, SOURCE_PACK_VERSION, M2_RULES } from '../lib/rubric'
 import type { AILogEntry, CaseData, Dim, Interdependence, Quadrant } from '../lib/types'
 import { Heatmap, M3Gauge } from './Dashboard'
@@ -69,6 +69,7 @@ export function Intake() {
         </Card>
         <Card className="p-5 lg:col-span-2">
           <div className="mb-3 font-semibold text-navy">M1 · Structural dimensions per legacy bank (1–5, leave blank if not evidenced)</div>
+          <p className="mb-2 text-xs text-amber-700">Scores only count once evidence is attached — use the Scoring Workbench to link evidence to each dimension.</p>
           <div className="overflow-x-auto"><table className="tbl w-full"><thead><tr><th>Bank</th>{DIMENSIONS.map(d => <th key={d.key}>{d.label}</th>)}</tr></thead>
             <tbody>{c.m1.banks.map((b, bi) => (
               <tr key={b.bank}><td className="font-medium text-navy">{b.bank}</td>{DIMENSIONS.map(d => (
@@ -124,13 +125,16 @@ export function StressLab() {
   const { pack } = useApp()
   const [res, setRes] = useState<TestResult[] | null>(null)
   const [at, setAt] = useState('')
-  const go = () => { setRes(runAll(pack)); setAt(new Date().toLocaleString()) }
+  const go = () => {
+    const live = runAll(pack).filter(t => t.id === 'AT-01' || t.id === 'AT-02' || t.id === 'AT-07').map(t => ({ ...t, id: t.id + ' (live)', name: t.name + ' — your current pack' }))
+    setRes([...runAll(seedPack()), ...runV3(), ...live]); setAt(new Date().toLocaleString())
+  }
   const pass = res?.filter(r => r.pass).length ?? 0
   return (
     <div>
       <PageHeader eyebrow="Requirement G · Stress testing" title="Stress-Test Lab" sub="Feed incomplete, contradictory, weak or unapproved evidence. Each scenario mutates a copy of the pack — the tool must flag uncertainty rather than invent an answer."
         right={<Btn onClick={go}><Play size={16} />Run all tests</Btn>} />
-      {!res && <Card className="flex flex-col items-center p-12 text-center"><FlaskConical size={36} className="text-teal" /><p className="mt-3 max-w-md text-sm text-slate-600">Runs 7 stress scenarios plus acceptance tests AT-01, AT-02, AT-07 and AT-08 against the live engine.</p><Btn className="mt-4" onClick={go}><Play size={16} />Run all tests</Btn></Card>}
+      {!res && <Card className="flex flex-col items-center p-12 text-center"><FlaskConical size={36} className="text-teal" /><p className="mt-3 max-w-md text-sm text-slate-600">Runs the 7 original stress scenarios and AT-01/02/07/08 on the frozen reference pack (so local edits cannot break them), six v3 tests (verdict rules, evidence-backed M1, upload→verify gate, simulator isolation, resistance thresholds) and integrity checks on your live pack.</p><Btn className="mt-4" onClick={go}><Play size={16} />Run all tests</Btn></Card>}
       {res && (
         <>
           <Card className="mb-4 flex flex-wrap items-center justify-between gap-2 p-4"><div className="flex items-center gap-3">{pass === res.length ? <CheckCircle2 className="text-green-600" /> : <XCircle className="text-red-600" />}<span className="font-semibold text-navy">{pass}/{res.length} passed</span></div><div className="flex items-center gap-3"><span className="text-xs text-slate-500">Run at {at} · rubric {RUBRIC_VERSION}</span><Btn variant="outline" onClick={() => dl('mergewise-test-results.csv', csv([['id', 'name', 'scenario', 'expected', 'before', 'after', 'result', 'run_at', 'rubric'], ...res.map(r => [r.id, r.name, r.scenario, r.expected, r.before, r.after, r.pass ? 'PASS' : 'FAIL', at, RUBRIC_VERSION])]), 'text/csv')}><Download size={14} />Export CSV</Btn></div></Card>
