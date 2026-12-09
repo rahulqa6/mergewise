@@ -1,4 +1,4 @@
-import { Activity, BookOpen, ClipboardList, Database, Download, FileSearch, FlaskConical, Gauge, Home, Lightbulb, Lock, ScrollText, ShieldAlert, Sparkles } from 'lucide-react'
+import { Activity, BookOpen, ClipboardList, Database, Download, FilePlus2, FileSearch, FileText, FlaskConical, Gauge, Home, Library as LibraryIcon, Lightbulb, Lock, ScrollText, ShieldAlert, SlidersHorizontal, Sparkles, Wand2 } from 'lucide-react'
 import { useApp, type Route } from './store'
 import { cx } from './components/ui'
 import { RUBRIC_VERSION } from './lib/rubric'
@@ -8,27 +8,39 @@ import EvidencePage from './pages/Evidence'
 import Assistant from './pages/Assistant'
 import Trace from './pages/Trace'
 import Tour from './components/Tour'
+import Assess from './pages/Assess'
+import Score from './pages/Score'
+import Report from './pages/Report'
+import Simulator from './pages/Simulator'
+import Library from './pages/Library'
+import { VerdictBadge } from './components/ui'
+import { feasibility } from './lib/engine'
 import { Intake, Recommendations, StressLab, Limitations, Methodology, AILog, ExportPage } from './pages/Other'
 
-const NAV: { r: Route; label: string; icon: typeof Home; group: string }[] = [
+const NAV: { r: Route; label: string; icon: typeof Home; group: string; param?: string }[] = [
   { r: 'home', label: 'Overview', icon: Home, group: 'Product' },
-  { r: 'intake', label: 'Case Intake', icon: ClipboardList, group: 'Diagnose' },
-  { r: 'evidence', label: 'Evidence Register', icon: Database, group: 'Diagnose' },
-  { r: 'assistant', label: 'AI Evidence Assistant', icon: Sparkles, group: 'Diagnose' },
+  { r: 'assess', label: 'New Merger Assessment', icon: FilePlus2, group: 'Assess two banks' },
+  { r: 'score', label: 'Scoring Workbench', icon: SlidersHorizontal, group: 'Assess two banks' },
+  { r: 'report', label: 'Feasibility Report', icon: FileText, group: 'Assess two banks' },
+  { r: 'simulator', label: 'Redesign Simulator', icon: Wand2, group: 'Assess two banks' },
+  { r: 'library', label: 'Case Library', icon: LibraryIcon, group: 'Diagnose' },
   { r: 'dashboard', label: 'Diagnostic Dashboard', icon: Gauge, group: 'Diagnose' },
+  { r: 'evidence', label: 'Evidence Register', icon: Database, group: 'Diagnose' },
   { r: 'trace', label: 'Show Evidence', icon: FileSearch, group: 'Diagnose' },
-  { r: 'options', label: 'Recommendations', icon: Lightbulb, group: 'Act' },
-  { r: 'stress', label: 'Stress-Test Lab', icon: FlaskConical, group: 'Validate' },
-  { r: 'limits', label: 'Human Judgment', icon: ShieldAlert, group: 'Validate' },
-  { r: 'method', label: 'Methodology', icon: BookOpen, group: 'Validate' },
-  { r: 'ailog', label: 'AI Use Log', icon: ScrollText, group: 'Validate' },
-  { r: 'export', label: 'Export', icon: Download, group: 'Validate' },
+  { r: 'intake', label: 'Case Intake', icon: ClipboardList, group: 'Diagnose' },
+  { r: 'assistant', label: 'AI Evidence Assistant', icon: Sparkles, group: 'Diagnose' },
+  { r: 'options', label: 'Recommendations', icon: Lightbulb, group: 'Act & validate' },
+  { r: 'stress', label: 'Stress-Test Lab', icon: FlaskConical, group: 'Act & validate' },
+  { r: 'limits', label: 'Human Judgment', icon: ShieldAlert, group: 'Act & validate' },
+  { r: 'method', label: 'Methodology', icon: BookOpen, group: 'Act & validate' },
+  { r: 'ailog', label: 'AI Use Log', icon: ScrollText, group: 'Act & validate' },
+  { r: 'export', label: 'Export', icon: Download, group: 'Act & validate' },
 ]
 
 export default function App() {
-  const { route, nav, pack, caseId, setCaseId, diag } = useApp()
+  const { route, nav, pack, caseId, setCaseId, diag, current } = useApp()
   const groups = [...new Set(NAV.map(n => n.group))]
-  const Page = { home: HomePage, intake: Intake, evidence: EvidencePage, assistant: Assistant, dashboard: Dashboard, trace: Trace, options: Recommendations, stress: StressLab, limits: Limitations, method: Methodology, ailog: AILog, export: ExportPage }[route] ?? HomePage
+  const Page = { assess: Assess, score: Score, report: Report, simulator: Simulator, library: Library, home: HomePage, intake: Intake, evidence: EvidencePage, assistant: Assistant, dashboard: Dashboard, trace: Trace, options: Recommendations, stress: StressLab, limits: Limitations, method: Methodology, ailog: AILog, export: ExportPage }[route] ?? HomePage
   return (
     <div className="flex min-h-screen">
       <aside className="no-print fixed inset-y-0 left-0 z-20 hidden w-64 flex-col bg-navy text-slate-300 lg:flex">
@@ -56,15 +68,14 @@ export default function App() {
       <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
         <header className="no-print sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white/85 px-6 py-3 backdrop-blur">
           <div className="text-xs font-medium text-slate-500">Case</div>
-          <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
-            {pack.cases.map(c => (
-              <button key={c.id} onClick={() => setCaseId(c.id)} className={cx('rounded-md px-3 py-1.5 text-sm transition', c.id === caseId ? 'bg-white font-semibold text-navy shadow-sm' : 'text-slate-600 hover:text-navy')}>
-                {c.name}{c.comparator && <span className="ml-1 text-[10px] text-teal-700">comparator</span>}
-              </button>
-            ))}
-          </div>
+          <select value={caseId} onChange={e => setCaseId(e.target.value)} className="min-w-64 !py-1.5 font-medium text-navy">
+            <optgroup label="Your assessments">{pack.cases.filter(c => c.kind === 'assessment').map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
+            <optgroup label="Case library">{pack.cases.filter(c => c.kind !== 'assessment').map(c => <option key={c.id} value={c.id}>{c.name}{c.comparator ? ' (comparator)' : ''}</option>)}</optgroup>
+          </select>
+          <button onClick={() => nav('library')} className="text-xs font-medium text-teal-700 hover:underline">Library</button>
           <div className="ml-auto flex items-center gap-2 text-xs text-slate-500">
             <Activity size={14} className="text-teal" /> Overall: <span className="font-semibold text-navy">{diag.overallLabel}</span>
+            <button onClick={() => nav('report')}><VerdictBadge v={feasibility(current, pack, diag).verdict} /></button>
           </div>
           <select className="lg:hidden" value={route} onChange={e => nav(e.target.value as Route)}>{NAV.map(n => <option key={n.r} value={n.r}>{n.label}</option>)}</select>
         </header>

@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { CaseData, Evidence, Pack } from './lib/types'
+import type { Candidate, CaseData, DocMeta, Evidence, Pack } from './lib/types'
 import { seedPack, NEW_CASE } from './data/seed'
 import { diagnose, type Diagnosis } from './lib/engine'
 
-const KEY = 'mergewise-pack-v2'
-export type Route = 'home' | 'intake' | 'evidence' | 'assistant' | 'dashboard' | 'trace' | 'options' | 'stress' | 'limits' | 'method' | 'ailog' | 'export'
+const KEY = 'mergewise-pack-v3'
+export type Route = 'home' | 'assess' | 'library' | 'score' | 'report' | 'simulator' | 'intake' | 'evidence' | 'assistant' | 'dashboard' | 'trace' | 'options' | 'stress' | 'limits' | 'method' | 'ailog' | 'export'
 
 function load(): Pack {
   try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s) } catch { /* ignore */ }
@@ -26,6 +26,11 @@ interface Ctx {
   updateCase: (c: CaseData) => void
   newCase: () => void
   reset: () => void
+  createAssessment: (a: { acquirer: string; target: string; route: string; date: string; modifiers: CaseData['modifiers'] }) => string
+  deleteCase: (id: string) => void
+  addDocuments: (caseId: string, docs: DocMeta[], cands: Candidate[]) => void
+  patchCandidate: (caseId: string, id: string, patch: Partial<Candidate>) => void
+  acceptCandidates: (caseId: string, ids: string[]) => void
 }
 const C = createContext<Ctx>(null as unknown as Ctx)
 export const useApp = () => useContext(C)
@@ -53,6 +58,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updateCase: c => setPack({ ...pack, cases: pack.cases.map(x => x.id === c.id ? c : x) }),
     newCase: () => { const id = 'case-' + Date.now().toString(36); setPack({ ...pack, cases: [...pack.cases, NEW_CASE(id)] }); setCaseId(id) },
     reset: () => { setPack(seedPack()); setCaseId('canara') },
+    createAssessment: a => {
+      const id = 'assess-' + Date.now().toString(36)
+      const c: CaseData = { ...NEW_CASE(id), kind: 'assessment', createdAt: new Date().toISOString(), name: `${a.acquirer} + ${a.target}`, short: a.acquirer, entities: [a.acquirer, a.target], anchor: a.acquirer, effectiveDate: a.date, route: a.route, modifiers: a.modifiers,
+        m1: { banks: [{ bank: a.acquirer, dims: {}, dimEvidence: {} }, { bank: a.target, dims: {}, dimEvidence: {} }], note: '' },
+        m4: { cultures: [{ bank: a.acquirer, quadrant: null, strength: null, evidence: [] }, { bank: a.target, quadrant: null, strength: null, evidence: [] }], note: '' },
+        gaps: [], dealDiagnostic: 'New assessment — upload documents for both banks, verify extracted evidence, then score M1–M5.', documents: [], candidates: [] }
+      setPack({ ...pack, cases: [...pack.cases, c] }); setCaseId(id); return id
+    },
+    deleteCase: id => { const cases = pack.cases.filter(c => c.id !== id); setPack({ ...pack, cases, evidence: pack.evidence.filter(e => !(e.links.length && e.links.every(l => l.caseId === id))) }); if (caseId === id) setCaseId('canara') },
+    addDocuments: (cid, docs, cands) => setPack({ ...pack, cases: pack.cases.map(c => c.id === cid ? { ...c, documents: [...(c.documents ?? []), ...docs], candidates: [...(c.candidates ?? []), ...cands] } : c) }),
+    patchCandidate: (cid, id, patch) => setPack({ ...pack, cases: pack.cases.map(c => c.id === cid ? { ...c, candidates: (c.candidates ?? []).map(x => x.id === id ? { ...x, ...patch } : x) } : c) }),
+    acceptCandidates: (cid, ids) => setPack(acceptInto(pack, cid, ids)),
   }
   return <C.Provider value={value}>{children}</C.Provider>
 }
+
+export { acceptIntoPure as acceptInto } from './lib/accept'
+import { acceptIntoPure as acceptInto } from './lib/accept'
