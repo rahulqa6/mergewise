@@ -137,13 +137,14 @@ export const AI_LOG: AILogEntry[] = [
   { id: 'L2', date: '2026-11', member: 'Group 10', tool: 'ChatGPT (revision session)', purpose: 'Clarify M1–M5 decision rules, evidence thresholds, NA handling and aggregation', contribution: 'Draft anchors and scoring logic', disposition: 'Modified to preserve original course frameworks; new safeguards labelled', verification: 'To be checked against the prescribed Daft & Uppal edition' },
   { id: 'L3', date: '2026-11', member: 'Group 10', tool: 'ChatGPT web research', purpose: 'Find public sources for Kotak–ING Vysya and assess the Gray Ark URL', contribution: 'Source leads and summaries', disposition: 'Used selectively; Gray Ark reference rejected (no record of team use)', verification: 'Pages to be reopened and excerpts captured' },
   { id: 'L4', date: '2026-12-08', member: 'Rahul Mahawar', tool: 'Claude (Anthropic)', purpose: 'Write the master build prompt from the revised report; build this web app (React/TypeScript) implementing the frozen rubric', contribution: 'App code, engine functions, seed data from Appendices B–D', disposition: 'Accepted pending team review of every rule and seed value', verification: 'Stress-Test Lab and AT-08 recompute run; team to re-check against the report' },
+  { id: 'L6', date: '2026-12-09', member: 'Rahul Mahawar', tool: 'Claude (Anthropic)', purpose: 'Upgrade to v3: two-bank assessment, browser document extraction (pdf.js/mammoth, rule lexicon), evidence-backed M1, feasibility verdict, redesign simulator, report', contribution: 'Code, rules and tests; sample documents are fictional', disposition: 'Accepted pending team review', verification: '27 automated checks (stress, acceptance, v3) + end-to-end browser run' },
   { id: 'L5', date: '—', member: 'Group 10', tool: 'Not documented', purpose: 'Historical dashboard development and evidence extraction (midterm MVP)', contribution: 'Cannot be reconstructed from supplied records', disposition: 'Pending reconstruction', verification: 'Members to supply actual chat logs / version history' },
 ]
 
 export const seedPack = (): Pack => ({
   version: RUBRIC_VERSION,
   sourcePack: SOURCE_PACK_VERSION,
-  cases: JSON.parse(JSON.stringify(CASES)),
+  cases: JSON.parse(JSON.stringify(CASES)).map((c: CaseData) => ({ ...c, kind: 'library' })),
   evidence: JSON.parse(JSON.stringify(EVIDENCE)),
   conflicts: [['E16', 'E18']],
   aiLog: JSON.parse(JSON.stringify(AI_LOG)),
