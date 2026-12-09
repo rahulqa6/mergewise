@@ -2,21 +2,21 @@ import { useState } from 'react'
 import { ChevronLeft, ChevronRight, PlayCircle, X } from 'lucide-react'
 import { useApp, type Route } from '../store'
 
-const STEPS: { route: Route; param?: string; title: string; say: string }[] = [
-  { route: 'home', title: 'The product', say: 'IMO head at an anchor bank. Three layers: a frozen Universal Core, deal-specific Context Modifiers, and an Organization-specific evidence pack. Same engine for every merger.' },
-  { route: 'evidence', title: 'Evidence discipline', say: 'Every source is tagged Fact / Company claim / Third-party / Inference. E23 is paywalled and greyed out; E16 vs E18 is a contradiction kept side by side. Absence of evidence is never coded as absence.' },
-  { route: 'dashboard', title: 'Canara–Syndicate diagnosis', say: 'M2 Sequential (one-way migration, not reciprocal). M3 CC 2 vs required 3 → gap 1. M1, M4, M5 are NA, so Overall is NA / Provisional with the missing lenses listed. Click a heatmap cell to see the M5 rule live.' },
-  { route: 'trace', param: 'M3', title: 'Show Evidence', say: 'Source → excerpt → evidence class → framework → indicator → decision rule with arithmetic (3 − 2 = 1) → confidence C → contradictions → information gaps → three alternative interventions.' },
-  { route: 'stress', title: 'Stress tests', say: 'Run all: missing, contradictory, weak, paywalled, single-quote, one-day protest and unapproved-AI scenarios, plus AT-08 reproducing the report. The tool flags uncertainty instead of inventing an answer.' },
-  { route: 'assistant', title: 'AI proposes, humans decide', say: 'Load the sample text and propose. Items land as Proposed and cannot move any score until a reviewer accepts them. AI never sets scores or thresholds.' },
-  { route: 'options', title: 'Recommendations with trade-offs', say: 'Options A–G with benefit, risk and selection conditions. For Canara, C, F and G are triggered conditionally — analytical alternatives, not proven fixes.' },
-  { route: 'limits', title: 'Human judgment', say: 'What public data cannot reveal, and exactly what the IMO must collect internally to move each module off NA.' },
+const STEPS: { route: Route; param?: string; title: string; say: string; canara?: boolean }[] = [
+  { route: 'home', title: 'The product', say: 'An organizational and HR merger-feasibility analyzer for the IMO head — not financial or regulatory. Five DWO frameworks, a frozen Universal Core, context modifiers, and an evidence pack per deal.' },
+  { route: 'assess', title: 'Any two banks: upload', say: 'Define acquirer and target, upload PDF/DOCX/TXT for both. pdf.js and mammoth parse in the browser; a transparent rule lexicon proposes passages with page references. No paid AI.' },
+  { route: 'assess', title: 'Human verification', say: 'Each passage shows its document, page and trigger cues. The reviewer corrects the module, indicator, direction and F/C/T/I tag, then verifies or rejects. Only verified passages become evidence.' },
+  { route: 'score', title: 'Evidence-backed scoring', say: 'Every M1–M5 score uses explicit 1–5 anchors and must cite verified evidence — an unevidenced score is excluded and the module stays NA. Organizational difference is shown separately from integration readiness.' },
+  { route: 'report', title: 'Feasibility verdict', say: 'One of four evidence-dependent verdicts — Compatible, Feasible with Redesign, High Concern, Insufficient Evidence — with structural, cultural, coordination and HR reasons, interventions, trade-offs and missing information. Export to PDF.' },
+  { route: 'simulator', title: 'Redesign simulator', say: 'Test coordination, leadership, participation, change-management and fairness levers. Results are hypothetical, run on a copy, and never enter the findings or the report.' },
+  { route: 'trace', param: 'M3', canara: true, title: 'Show Evidence (course case)', say: 'Canara–Syndicate from the Case Library: source → excerpt → class → framework → indicator → rule (3 − 2 = 1) → confidence → contradictions → gaps → alternatives.' },
+  { route: 'stress', title: 'Stress tests', say: 'Run all: the original seven scenarios, AT-01/02/07/08, and six v3 checks (verdict rules, evidence-backed M1, upload→verify gate, simulator isolation, resistance thresholds). The tool flags uncertainty rather than inventing answers.' },
 ]
 
 export default function Tour() {
   const { nav, setCaseId } = useApp()
   const [i, setI] = useState<number | null>(null)
-  const go = (n: number) => { setI(n); if (n === 2 || n === 3 || n === 6) setCaseId('canara'); nav(STEPS[n].route, STEPS[n].param) }
+  const go = (n: number) => { setI(n); if (STEPS[n].canara) setCaseId('canara'); nav(STEPS[n].route, STEPS[n].param) }
   if (i === null) return (
     <button onClick={() => go(0)} className="no-print fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full bg-teal lg:bottom-24 lg:left-5 lg:right-auto px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:bg-teal-600"><PlayCircle size={18} />Demo tour</button>
   )

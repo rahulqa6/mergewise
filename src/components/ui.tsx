@@ -75,3 +75,9 @@ export function Callout({ children, tone = 'info' }: { children: ReactNode; tone
   const t = { info: 'bg-teal-50 text-teal-800 ring-teal-200', warn: 'bg-amber-50 text-amber-800 ring-amber-200', ok: 'bg-green-50 text-green-800 ring-green-200' }[tone]
   return <div className={cx('rounded-lg px-4 py-3 text-sm ring-1', t)}>{children}</div>
 }
+
+import { VERDICTS, type Verdict } from '../lib/rubric'
+const vTone = { ok: 'bg-green-600 text-white', warn: 'bg-amber-500 text-white', bad: 'bg-red-600 text-white', na: 'na-hatch text-slate-700 ring-1 ring-slate-300' }
+export function VerdictBadge({ v, size = 'sm' }: { v: Verdict; size?: 'sm' | 'lg' }) {
+  return <span title={VERDICTS[v].rule} className={cx('inline-flex items-center whitespace-nowrap rounded-lg font-semibold', vTone[VERDICTS[v].tone], size === 'lg' ? 'px-4 py-2 text-base' : 'px-2 py-0.5 text-xs')}>{v}</span>
+}
